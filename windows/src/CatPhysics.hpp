@@ -396,7 +396,7 @@ public:
     static constexpr Pt LuluLeftRest    = { 133.0f, 234.0f };
     static constexpr Pt LuluRightRest   = { 235.0f, 234.0f };
     static constexpr Pt HindFootRest    = { 214.0f, 234.0f };
-    static constexpr Pt MouseBaseCenter = { 78.0f, 258.0f };
+    static constexpr Pt MouseBaseCenter = { 83.0f, 242.0f };
 
     Spring2D leftPaw{LeftPawRest};
     Spring2D rightPaw{RightPawRest};

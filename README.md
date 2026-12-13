@@ -6,6 +6,10 @@
 
 <p align="center">应用内模拟按键的渲染预览 · Windows x64 · C++17 · MIT</p>
 
+## Windows x64 下载
+
+前往 [GitHub Releases](https://github.com/JeffGuo7/lulu-kurocat/releases/latest) 下载 Windows ZIP，解压后打开 `Lulu/Lulu.exe`。更新前先从托盘退出旧版。程序未签名，可能出现 SmartScreen 提示。可使用 PowerShell 的 `Get-FileHash` 对照发布页的 SHA-256 校验文件。
+
 ## 先试 A 和空格
 
 启动 `Lulu.exe`，右键噜噜，勾选「显示按键气泡」，打开「按键测试」。在测试窗口里按 A 和空格，噜噜身旁会分别出现 **A** 和 **Space**。按 Esc 关闭测试窗口。

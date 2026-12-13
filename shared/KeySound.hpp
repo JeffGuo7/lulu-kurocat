@@ -324,21 +324,24 @@ public:
             air_ += filter*(low_-air_);
             base_ += .021f*(air_-base_);
             const float air = air_-base_;
-            float sample = air*(inhale ? .205f : .255f)*swell*swell;
+            float sample = air*(inhale ? .17f : .21f)*swell*swell;
             if (speaking) {
                 const float t = float(call_++) / kSampleRate;
-                const bool second = t >= .225f;
-                const float x = std::clamp(second ? (t-.225f)/.285f : t/.178f,0.f,1.f);
+                const bool second = t >= .19f;
+                const float x = std::clamp(second ? (t-.19f)/.155f : t/.105f,0.f,1.f);
                 const float arch = std::sin(3.14159265f*x);
-                const float hz = pitch_ * ((second ? 254.f : 278.f)
-                               + 59.f*arch - (second ? 76.f : 32.f)*x + 11.f*air
+                const float hz = pitch_ * ((second ? 322.f : 363.f)
+                               + 81.f*arch - (second ? 76.f : 32.f)*x + 11.f*air
                                + 5.f*std::sin(13.f*x));
                 phase_ += hz/kSampleRate;
                 if (phase_ >= 1.f) phase_ -= 1.f;
                 const float a = tau*phase_;
                 const float vowel = .225f*std::sin(a) + (.13f-.09f*x)*std::sin(2*a+.38f)
                                   + .044f*std::sin(3*a+.76f) + .014f*std::sin(4*a);
-                sample += arch*arch*(second ? .85f : 1.f)*(vowel+.13f*air);
+                // A brief airy attack blends into a softer descending contact note.
+                const float attack = x < .32f ? std::sin(3.14159265f*x/.32f) : 0.f;
+                sample += (second ? .86f : 1.f)*(arch*arch*(vowel+.11f*air)
+                         + attack*attack*(.33f*air+.038f*std::sin(3*a)));
             }
             out[i] += sample*env_;
         }

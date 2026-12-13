@@ -108,12 +108,12 @@ static void luluArm(Gdiplus::Graphics& g, Pt root, Pt hand, float side, float pr
     // a rounded elbow, folding further inward over the centre keys.
     const float outward = side*dx;
     const float fold = std::clamp((65.f-len)/35.f,0.f,1.f);
-    const float elbowX = root.x + side*(5.f + fold + .26f*std::max(0.f,outward)
+    const float elbowX = root.x + side*(4.f + fold + .39f*std::max(0.f,outward)
                                        + .22f*std::min(0.f,outward));
     const float elbowY = root.y + .53f*dy + std::clamp(2.f-outward*.03f,0.f,6.f);
     const float turn = -std::atan2(hand.x-elbowX,std::max(10.f,hand.y-elbowY))*57.29578f;
     auto stroke = [&](float x, float y, float radius, Color c) {
-        Pen upper(c,2*radius+3.4f), lower(c,2*radius);
+        Pen upper(c,2*radius+2.2f), lower(c,2*radius);
         upper.SetStartCap(LineCapRound);
         upper.SetEndCap(LineCapRound);
         lower.SetStartCap(LineCapRound);
@@ -134,7 +134,7 @@ static void luluArm(Gdiplus::Graphics& g, Pt root, Pt hand, float side, float pr
     g.TranslateTransform(hand.x,hand.y);
     g.RotateTransform(std::clamp(turn*(mouse?.28f:.46f),-26.f,26.f));
     g.ScaleTransform(1.f+.07f*press,1.f-.13f*press);
-    g.ScaleTransform(-side*.88f,.9f);
+    g.ScaleTransform(-side*.94f,.94f);
     g.DrawImage(luluHand().get(),RectF(-16,-15,32,32));
     g.Restore(state);
 }
@@ -250,13 +250,13 @@ static void drawLulu(Gdiplus::Graphics& g, const CatPhysics& p, const SkinSpec& 
             const float extension=std::clamp((wrist.y-235.f)/11.f,0.f,1.f);
             // The simulator targets the contact point. Lulu's fingertip is about
             // 13 canvas pixels below the wrist, unlike the stock cat's round paw.
-            wrist.y-=std::min(7.f,speed*.012f)+(mouse?3.f:8.f+5.5f*extension);
+            wrist.y-=std::min(7.f,speed*.012f)+(mouse?5.f:8.f+5.5f*extension);
             wrist.x+=(184.f+side*27.f-wrist.x)*a.lift+24.f*swing;
             wrist.y+=(236.f-wrist.y)*a.lift+travel;
         }
         // Anchor at the side of the ribcage, below the chin even while nodding.
         // Shoulders belong to the torso even at maximum mouse reach.
-        Pt root{a.shoulderX+side*54.f,a.shoulderY+10.f-a.doze*4.f};
+        Pt root{a.shoulderX+side*53.f,a.shoulderY+13.f-a.doze*4.f};
         g.FillEllipse(cachedBrush(Color(48,74,33,3)),wrist.x-13.f,wrist.y+5.f,27.f,10.f);
         luluArm(g,root,wrist,side,press,mouse);
         // Blend the upper arm into the flank instead of outlining a detached ball joint.

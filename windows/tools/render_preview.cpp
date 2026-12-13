@@ -97,7 +97,7 @@ static int render(int argc, wchar_t** argv) {
         physics.keyGlow[PhysicalKey::A] = physics.keyGlow[PhysicalKey::O] = 1.f;
     } else if (pose == L"mouse") {
         physics.leftPawOnMouse = true;
-        physics.leftPaw = Spring2D({78.f,255.f});
+        physics.leftPaw = Spring2D({CatPhysics::MouseBaseCenter.x+2,CatPhysics::MouseBaseCenter.y-3});
         physics.eyeGaze.x.value = physics.headYaw.value = -.90f;
         physics.bodyShiftX.value = -14.f;
         physics.rightPaw = Spring2D({CatPhysics::LuluRightRest.x-14.f*.66f,CatPhysics::LuluRightRest.y});
