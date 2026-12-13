@@ -1,14 +1,26 @@
 # 水豚噜噜 · Lulu KuroCat
 
-一只坐在键盘前的 Windows 水豚桌宠。你敲键，噜噜伸手按下小键盘，键帽从身旁冒出来。你移动鼠标，它也伸手去握自己的鼠标。
+**[直接下载 Lulu.exe](https://github.com/JeffGuo7/lulu-kurocat/releases/download/v1.7.5/Lulu.exe)**　·　[完整 ZIP 包](https://github.com/JeffGuo7/lulu-kurocat/releases/download/v1.7.5/Lulu-v1.7.5-Windows-x64.zip)　·　[SHA-256 校验值](https://github.com/JeffGuo7/lulu-kurocat/releases/download/v1.7.5/SHA256SUMS.txt)
+
+**Windows x64 · v1.7.5**　下载 EXE 后双击运行，无需安装或解压。更新前先从托盘退出旧版。
+
+噜噜会跟着你敲键盘、握鼠标，听歌时还会戴上耳机。按住它拖到桌面一角，右键就能打开便签、测试按键或调整设置。
 
 <p align="center"><img src="docs/Lulu.gif" width="450" alt="噜噜交替敲击按键，L、U 和 Space 从身体两侧浮起，然后伸手去握鼠标"></p>
 
-<p align="center">应用内模拟按键的渲染预览 · Windows x64 · C++17 · MIT</p>
+<p align="center">应用内模拟按键预览</p>
 
-## Windows x64 下载
+## 下载与校验
 
-前往 [GitHub Releases](https://github.com/JeffGuo7/lulu-kurocat/releases/latest) 下载 Windows ZIP，解压后打开 `Lulu/Lulu.exe`。更新前先从托盘退出旧版。程序未签名，可能出现 SmartScreen 提示。可使用 PowerShell 的 `Get-FileHash` 对照发布页的 SHA-256 校验文件。
+- **单文件版**已内嵌角色图集和图标，日常使用只需 `Lulu.exe`。
+- **完整包**另附使用说明、动画预览和授权文件。解压后运行 `Lulu/Lulu.exe`。
+- **版本更新**见 [GitHub Releases](https://github.com/JeffGuo7/lulu-kurocat/releases/latest)。
+
+程序尚未签名，Windows 可能提示发布者未知。在下载目录打开 PowerShell，运行以下命令，将结果与校验文件中 `Lulu.exe` 对应的一行比对。
+
+```powershell
+Get-FileHash .\Lulu.exe -Algorithm SHA256
+```
 
 ## 先试 A 和空格
 
