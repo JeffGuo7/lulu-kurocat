@@ -1,0 +1,20 @@
+{
+ "formatVersion": 1,
+ "name": "水豚噜噜",
+ "author": "lulu-kurocat",
+ "palette": {
+  "body": "#C9A272",
+  "legs": "#B78D5E",
+  "paws": "#A87C4E",
+  "earOuter": "#B78D5E",
+  "tail": "#C9A272",
+  "whiskers": "#00000000",
+  "crease": "#8A6440CC"
+ },
+ "shape": {
+  "build": "capybara"
+ },
+ "headSurface": "dome",
+ "idleLegs": "chest",
+ "marks": []
+}

@@ -1,0 +1,22 @@
+.DS_Store
+KuroCat.app/
+LiveDemos/
+windows/*.exe
+windows/build/
+windows/*.obj
+windows/*.pdb
+linux/kurocat
+linux/*.deb
+linux/*.tar.gz
+preview.png
+preview_siamese.png
+/Lulu/
+/Lulu-Windows-*.zip
+/build_preview/
+/windows/skins/
+/windows/*.res
+/windows/*.o
+*.log
+
+# Python bytecode (scripts/gen-icons.py, assets/readme/source)
+__pycache__/
