@@ -29,31 +29,6 @@ inline Profile profileFromInt(int v) {
     return (v >= 1 && v <= 4) ? static_cast<Profile>(v) : Profile::Off;
 }
 
-// Keep the original mode numbers for existing Windows settings.
-enum class PurrMode : int { Off = 0, PetOrSleep = 1, Ambient = 2 };
-
-inline PurrMode purrModeFromInt(int v) {
-    return (v >= 0 && v <= 2) ? static_cast<PurrMode>(v) : PurrMode::PetOrSleep;
-}
-
-// Unified mood -> normalized purr intensity [0, 1] shared across platforms.
-// Petting or sleeping drives Lulu’s voice; anger or dizziness always stops it.
-inline float purrTargetLevel(PurrMode mode, float petIntensity, float sleepiness,
-                             float lieIntensity, float angerIntensity,
-                             float dizzyIntensity, float scruffDizzyIntensity) {
-    if (mode == PurrMode::Off) return 0.0f;
-    if (angerIntensity > 0.08f || std::max(dizzyIntensity, scruffDizzyIntensity) > 0.08f) {
-        return 0.0f;
-    }
-    const float pet = std::clamp((petIntensity - 0.10f) / 0.55f, 0.0f, 1.0f);
-    const float sleep = std::max(
-        std::clamp((sleepiness - 0.50f) / 0.40f, 0.0f, 1.0f) * 0.85f,
-        std::clamp(lieIntensity, 0.0f, 1.0f));
-    const float cozy = std::max(pet, sleep);
-    if (mode == PurrMode::PetOrSleep) return cozy;
-    return 0.58f + 0.42f * cozy;
-}
-
 struct Clip {
     std::vector<float> samples;  // mono, kSampleRate, roughly -1..1
 };
@@ -267,106 +242,6 @@ private:
     std::array<ClipPtr, 4 * kVariants> clips_{};
 };
 
-// Keep the original mixer entry points and saved settings. Lulu answers a
-// stroke with two rounded syllables. Sleeping alone only drives breath noise.
-class LuluVoice {
-public:
-    void setState(float level, float gain, bool petting, bool muted) {
-        target_ = std::clamp(level, 0.f, 1.f);
-        gain_ = std::max(0.f, gain);
-        if (muted || gain_ <= 1e-5f) {
-            preview_ = 0;
-            call_ = kCall;
-            target_ = 0;
-        } else if (petting && !wasPetting_ && call_ >= kCall && target_ > 0) {
-            greet();
-        }
-        wasPetting_ = petting;
-    }
-
-    void triggerPreview(float gain) {
-        if (gain <= 1e-5f) return;
-        gain_ = gain;
-        preview_ = kSampleRate * 16 / 10;
-        if (call_ >= kCall) greet();
-    }
-
-    bool isActive() const {
-        return (gain_ > 1e-5f && (target_ > 1e-5f || preview_ || call_ < kCall)) || env_ > 1e-5f;
-    }
-
-    bool renderAdd(float* out, int frames) {
-        if (!isActive()) return false;
-        constexpr float tau = 6.28318531f;
-        for (int i = 0; i < frames; ++i) {
-            float desired = target_;
-            if (preview_) {
-                desired = std::max(desired, std::min(.9f, preview_ / (.35f*kSampleRate)));
-                --preview_;
-            }
-            const bool speaking = call_ < kCall;
-            if (speaking) desired = std::max(desired,.88f);
-            const float step = desired*gain_ - env_;
-            env_ += step * (step > 0 ? .0016f : .00037f);
-            if (env_ < 1e-6f && desired*gain_ < 1e-6f) { env_ = 0; break; }
-
-            // Filtered, slowly changing airflow. A pause separates each breath.
-            breath_ += rate_;
-            if (breath_ >= 1.f) {
-                breath_ -= 1.f;
-                rate_ = 1.f / ((3.55f+.3f*rng_.bipolar())*kSampleRate);
-            }
-            const bool inhale = breath_ < .42f;
-            const float u = inhale ? breath_/.42f : (breath_-.42f)/.58f;
-            const float swell = std::sin(.5f*tau*u);
-            const float filter = inhale ? .083f : .059f;
-            low_ += filter*(rng_.bipolar()-low_);
-            air_ += filter*(low_-air_);
-            base_ += .021f*(air_-base_);
-            const float air = air_-base_;
-            float sample = air*(inhale ? .17f : .21f)*swell*swell;
-            if (speaking) {
-                const float t = float(call_++) / kSampleRate;
-                const bool second = t >= .19f;
-                const float x = std::clamp(second ? (t-.19f)/.155f : t/.105f,0.f,1.f);
-                const float arch = std::sin(3.14159265f*x);
-                const float hz = pitch_ * ((second ? 322.f : 363.f)
-                               + 81.f*arch - (second ? 76.f : 32.f)*x + 11.f*air
-                               + 5.f*std::sin(13.f*x));
-                phase_ += hz/kSampleRate;
-                if (phase_ >= 1.f) phase_ -= 1.f;
-                const float a = tau*phase_;
-                const float vowel = .225f*std::sin(a) + (.13f-.09f*x)*std::sin(2*a+.38f)
-                                  + .044f*std::sin(3*a+.76f) + .014f*std::sin(4*a);
-                // A brief airy attack blends into a softer descending contact note.
-                const float attack = x < .32f ? std::sin(3.14159265f*x/.32f) : 0.f;
-                sample += (second ? .86f : 1.f)*(arch*arch*(vowel+.11f*air)
-                         + attack*attack*(.33f*air+.038f*std::sin(3*a)));
-            }
-            out[i] += sample*env_;
-        }
-        return true;
-    }
-
-private:
-    static constexpr int kCall = kSampleRate * 54 / 100;
-    void greet() {
-        pitch_ = 1.f + .043f*pitchRng_.bipolar();
-        call_ = 0;
-        phase_ = 0;
-    }
-    detail::Rng rng_{0x4C554C55u};
-    detail::Rng pitchRng_{0x564F4943u};
-    float gain_ = 0, target_ = 0, env_ = 0;
-    float low_ = 0, air_ = 0, base_ = 0;
-    float breath_ = .105f, rate_ = 1.f/(3.55f*kSampleRate);
-    float phase_ = 0, pitch_ = 1;
-    bool wasPetting_ = false;
-    int call_ = kCall, preview_ = 0;
-};
-
-// Voices currently sounding + Lulu voice. trigger() / setPurr() run on
-// the UI / input thread, render() on the audio thread.
 class KeySoundMixer {
 public:
     static constexpr size_t kMaxVoices = 24;
@@ -378,19 +253,9 @@ public:
         voices_.push_back({std::move(clip), 0, gain});
     }
 
-    void setPurr(float targetLevel, float volumeGain, bool petting = false, bool muted = false) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        purr_.setState(targetLevel, volumeGain, petting, muted);
-    }
-
-    void triggerPurrPreview(float volumeGain) {
-        std::lock_guard<std::mutex> lock(mutex_);
-        purr_.triggerPreview(volumeGain);
-    }
-
     bool idle() {
         std::lock_guard<std::mutex> lock(mutex_);
-        return voices_.empty() && !purr_.isActive();
+        return voices_.empty();
     }
 
     void clearVoices() {
@@ -402,9 +267,7 @@ public:
     bool render(float* out, int frames) {
         std::fill(out, out + frames, 0.0f);
         std::lock_guard<std::mutex> lock(mutex_);
-        const bool hadVoices = !voices_.empty();
-        const bool hasPurr = purr_.isActive();
-        if (!hadVoices && !hasPurr) return false;
+        if (voices_.empty()) return false;
         for (auto& v : voices_) {
             const auto& s = v.clip->samples;
             const size_t n = std::min<size_t>(static_cast<size_t>(frames), s.size() - v.pos);
@@ -414,8 +277,6 @@ public:
         voices_.erase(std::remove_if(voices_.begin(), voices_.end(),
                                      [](const Voice& v) { return v.pos >= v.clip->samples.size(); }),
                       voices_.end());
-        const bool purrWrote = hasPurr && purr_.renderAdd(out, frames);
-        if (!hadVoices && !purrWrote) return false;
         // Soft limiter: transparent for a single key, never past full scale for a burst.
         for (int i = 0; i < frames; ++i) out[i] = std::tanh(out[i]);
         return true;
@@ -438,7 +299,6 @@ private:
     };
     std::mutex mutex_;
     std::vector<Voice> voices_;
-    LuluVoice purr_;
     std::vector<float> scratch_;  // audio thread only
 };
 

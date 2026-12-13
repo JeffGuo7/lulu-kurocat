@@ -63,8 +63,6 @@ struct CatSettings {
     bool keyboardMarquee = true;
     int keySoundProfile = 0; // keysound::Profile: 0 = off, 1 = linear, 2 = tactile, 3 = clicky, 4 = mahjong
     int keySoundVolume = 60; // 0..100
-    int purrMode = 1;        // keysound::PurrMode: 0 = off, 1 = pet/sleep (default), 2 = always
-    int purrVolume = 55;     // 0..100
     bool skinSwapAnimation = true;
     bool levelKeyboard = true;
     int obsCaptureMode = 0; // 0 = off, 1 = OBS transparent window capture, 2 = OBS green screen (#00FF00)
@@ -130,8 +128,6 @@ struct CatSettings {
         keyboardMarquee  = readDword(L"KeyboardMarquee", 1) != 0;
         keySoundProfile  = std::clamp(static_cast<int>(readDword(L"KeySoundProfile", 0)), 0, 4);
         keySoundVolume   = std::clamp(static_cast<int>(readDword(L"KeySoundVolume", 60)), 0, 100);
-        purrMode         = std::clamp(static_cast<int>(readDword(L"PurrMode", 1)), 0, 2);
-        purrVolume       = std::clamp(static_cast<int>(readDword(L"PurrVolume", 55)), 0, 100);
         skinSwapAnimation = readDword(L"SkinSwapAnimation", 1) != 0;
         levelKeyboard    = readDword(L"LevelKeyboard", 1) != 0;
         KeyboardLayout::levelKeyboard() = levelKeyboard;
@@ -237,8 +233,6 @@ struct CatSettings {
         writeDword(L"KeyboardMarquee", keyboardMarquee ? 1 : 0);
         writeDword(L"KeySoundProfile", static_cast<DWORD>(keySoundProfile));
         writeDword(L"KeySoundVolume", static_cast<DWORD>(keySoundVolume));
-        writeDword(L"PurrMode", static_cast<DWORD>(purrMode));
-        writeDword(L"PurrVolume", static_cast<DWORD>(purrVolume));
         writeDword(L"SkinSwapAnimation", skinSwapAnimation ? 1 : 0);
         writeDword(L"LevelKeyboard", levelKeyboard ? 1 : 0);
         writeDword(L"OBSCaptureMode", (DWORD)obsCaptureMode);

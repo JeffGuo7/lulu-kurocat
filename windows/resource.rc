@@ -6,8 +6,8 @@
 203 RCDATA "../LICENSE"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,7,4,0
- PRODUCTVERSION 1,7,4,0
+ FILEVERSION 1,7,5,0
+ PRODUCTVERSION 1,7,5,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -24,12 +24,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "JeffGuo7 / Lulu\0"
             VALUE "FileDescription", "Lulu Desktop Keyboard Pet\0"
-            VALUE "FileVersion", "1.7.4.0\0"
+            VALUE "FileVersion", "1.7.5.0\0"
             VALUE "InternalName", "Lulu\0"
             VALUE "LegalCopyright", "Copyright (c) 2026 chanke17 (MIT License)\0"
             VALUE "OriginalFilename", "Lulu.exe\0"
             VALUE "ProductName", "Lulu (KuroCat Edition)\0"
-            VALUE "ProductVersion", "1.7.4.0\0"
+            VALUE "ProductVersion", "1.7.5.0\0"
         END
     END
     BLOCK "VarFileInfo"

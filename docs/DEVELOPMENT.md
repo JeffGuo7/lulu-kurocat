@@ -10,7 +10,6 @@
 | `windows/src/CatPhysics.hpp` | 动作状态、弹簧、按键反馈、气泡生命周期 |
 | `windows/src/LuluTestWindow.inl` | 试键窗口、临时便签和两个窗口共用的键帽反馈 |
 | `windows/src/LuluActivity.hpp` | 只有活动时间时的备用动画判定 |
-| `shared/KeySound.hpp` | LuluVoice 双音回应和呼吸合成，沿用旧版音量与模式字段 |
 | `windows/lulu/` | 图集、图标和素材许可 |
 | `tests/win-input/` | 按键状态、气泡与备用动画测试 |
 
@@ -30,7 +29,6 @@
 
 ## 离屏预览
 
-执行 `_test.bat` 后运行 `.\build_preview\key_sound_test.exe build_preview` 可以导出 `lulu-voice.wav` 和各个轴体的音效。角色试听包含一次双音和随后几秒的呼吸，音量为 70%。测试比较持续抚摸和单次触发的波形，并验证静音和睡眠状态。
 
 ```powershell
 .\_preview.bat

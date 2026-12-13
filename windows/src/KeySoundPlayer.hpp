@@ -28,55 +28,6 @@ public:
         gain_ = keysound::volumeGain(volume);
     }
 
-    // Purring mode / volume from settings.
-    void configurePurr(int mode, int volume) {
-        float target, gain;
-        {
-            std::lock_guard<std::mutex> lock(cfgMutex_);
-            purrMode_ = keysound::purrModeFromInt(mode);
-            purrGain_ = keysound::volumeGain(volume);
-            if (purrMode_ == keysound::PurrMode::Off) lastPurrTarget_ = 0.0f;
-            target = (purrMode_ == keysound::PurrMode::Off) ? 0.0f : lastPurrTarget_;
-            gain = purrGain_;
-        }
-        mixer_.setPurr(target, gain, false, mode == 0);
-        if (target > 1e-4f && gain > 1e-5f) wakeAudio();
-    }
-
-    // A fresh stroke triggers a greeting. Sleep and ambient mode use only breathing.
-    void updatePurrMood(float petIntensity, float sleepiness, float lieIntensity,
-                        float angerIntensity, float dizzyIntensity, float scruffDizzyIntensity) {
-        float target, gain;
-        {
-            std::lock_guard<std::mutex> lock(cfgMutex_);
-            target = keysound::purrTargetLevel(purrMode_, petIntensity, sleepiness, lieIntensity,
-                                               angerIntensity, dizzyIntensity, scruffDizzyIntensity);
-            lastPurrTarget_ = target;
-            gain = purrGain_;
-        }
-        const bool quiet = angerIntensity > .08f || std::max(dizzyIntensity, scruffDizzyIntensity) > .08f;
-        mixer_.setPurr(target, gain, petIntensity > .10f, quiet);
-        if (target > 1e-4f && gain > 1e-5f) wakeAudio();
-    }
-
-    void silencePurr() {
-        std::lock_guard<std::mutex> lock(cfgMutex_);
-        lastPurrTarget_ = 0.0f;
-        mixer_.setPurr(0.0f, purrGain_, false, true);
-    }
-
-    void previewPurr() {
-        float gain;
-        {
-            std::lock_guard<std::mutex> lock(cfgMutex_);
-            if (purrMode_ == keysound::PurrMode::Off) return;
-            gain = purrGain_;
-        }
-        if (gain <= 1e-5f) return;
-        mixer_.triggerPurrPreview(gain);
-        wakeAudio();
-    }
-
     void keyDown(bool wide) { play(true, wide); }
     void keyUp(bool wide) { play(false, wide); }
 
@@ -188,7 +139,7 @@ private:
             bool primed = false;
             int nextBuffer = 0;
             std::vector<int16_t> mono(kChunk);
-            // Stream while keys/purr sound, then keep the device ~1.5 s for the next burst.
+            // Stream while keys sound, then keep the device ~1.5 s for the next burst.
             int silentChunks = 0;
             bool stopping = false;
             bool writeFailed = !prepOk;
@@ -234,9 +185,6 @@ private:
     std::mutex cfgMutex_;
     keysound::KeySoundBank bank_;
     float gain_ = 0.0f;
-    keysound::PurrMode purrMode_ = keysound::PurrMode::PetOrSleep;
-    float purrGain_ = keysound::volumeGain(55);
-    float lastPurrTarget_ = 0.0f;
     keysound::KeySoundMixer mixer_;
 
     std::mutex threadMutex_;

@@ -97,77 +97,6 @@ int main(int argc, char** argv) {
     CHECK(volumeGain(0) == 0.0f && volumeGain(100) == 1.0f && volumeGain(150) == 1.0f, "volume curve ends");
     CHECK(volumeGain(50) > 0.2f && volumeGain(50) < 0.3f, "volume curve midpoint");
 
-    // Lulu mood rules, breathing and greeting synthesis.
-    CHECK(purrModeFromInt(1) == PurrMode::PetOrSleep && purrModeFromInt(-1) == PurrMode::PetOrSleep,
-          "invalid purrMode should default to PetOrSleep");
-    CHECK(purrTargetLevel(PurrMode::Off, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f) == 0.0f, "Off purr must be 0");
-    CHECK(purrTargetLevel(PurrMode::PetOrSleep, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f) == 0.0f,
-          "PetOrSleep idle must be 0");
-    CHECK(purrTargetLevel(PurrMode::PetOrSleep, 0.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f) > 0.7f,
-          "PetOrSleep petting should purr");
-    CHECK(purrTargetLevel(PurrMode::PetOrSleep, 0.0f, 0.9f, 0.8f, 0.0f, 0.0f, 0.0f) > 0.7f,
-          "PetOrSleep sleeping should purr");
-    CHECK(purrTargetLevel(PurrMode::Ambient, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f) > 0.5f,
-          "Ambient mode should purr gently while calm");
-    CHECK(purrTargetLevel(PurrMode::Ambient, 0.9f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f) > 0.9f,
-          "Ambient mode boosts when petting");
-    CHECK(purrTargetLevel(PurrMode::Ambient, 0.9f, 1.0f, 1.0f, 0.25f, 0.0f, 0.0f) == 0.0f,
-          "Anger must stop purring");
-    CHECK(purrTargetLevel(PurrMode::Ambient, 0.9f, 1.0f, 1.0f, 0.0f, 0.25f, 0.0f) == 0.0f,
-          "Dizzy must stop purring");
-    CHECK(purrTargetLevel(PurrMode::PetOrSleep, 0.9f, 1.0f, 1.0f, 0.0f, 0.0f, 0.25f) == 0.0f,
-          "Scruff dizzy must stop purring");
-
-    // Holding one stroke must not restart the call on every animation tick.
-    {
-        KeySoundMixer held, once, sleep;
-        std::vector<int16_t> a(480), b(480), c(480);
-        once.setPurr(.9f, volumeGain(60), true);
-        sleep.setPurr(.9f, volumeGain(60));
-        float peaks[3]{};
-        for (int frame = 0; frame < 110; ++frame) {
-            held.setPurr(.9f, volumeGain(60), true);
-            held.renderS16(a.data(),480);
-            once.renderS16(b.data(),480);
-            sleep.renderS16(c.data(),480);
-            CHECK(a == b, "one continuous stroke restarted the greeting");
-            for (size_t i = 0; i < a.size(); ++i) {
-                const int part = frame < 18 ? 0 : frame < 52 ? 1 : 2;
-                peaks[part] = std::max(peaks[part], std::abs(float(a[i]-c[i])));
-            }
-        }
-        CHECK(peaks[0] > 1200 && peaks[1] > 1000 && peaks[2] < 100,
-              "expected two syllables then breathing %.0f %.0f %.0f", peaks[0],peaks[1],peaks[2]);
-        held.triggerPurrPreview(volumeGain(70));
-        held.setPurr(0.f,volumeGain(70),false,true);
-        for (int i=0; i<90; ++i) held.renderS16(a.data(),480);
-        CHECK(held.idle(), "muted greeting did not fade");
-    }
-    KeySoundMixer purrMixer;
-    purrMixer.setPurr(1.0f, volumeGain(70));
-    CHECK(!purrMixer.idle(), "mixer must become active when purr starts");
-    float purrPeak = 0.0f;
-    for (int i = 0; i < 60; ++i) {
-        CHECK(purrMixer.render(buf.data(), 480), "purr must render audio");
-        purrPeak = std::max(purrPeak, peakOf(buf));
-    }
-    CHECK(purrPeak > 0.01f && purrPeak <= 1.0f, "purr peak out of expected bounds %.4f", purrPeak);
-    purrMixer.setPurr(0.0f, volumeGain(70));
-    for (int i = 0; i < 100 && !purrMixer.idle(); ++i) purrMixer.render(buf.data(), 480);
-    CHECK(purrMixer.idle(), "purr never faded back to idle after stop");
-    purrMixer.triggerPurrPreview(volumeGain(60));
-    CHECK(!purrMixer.idle(), "purr preview should activate mixer");
-    for (int i = 0; i < 250 && !purrMixer.idle(); ++i) purrMixer.render(buf.data(), 480);
-    CHECK(purrMixer.idle(), "purr preview did not drain");
-
-    // Zero purr volume must fade out and release the audio device (idle == true) even with active target.
-    purrMixer.setPurr(1.0f, volumeGain(70));
-    for (int i = 0; i < 20; ++i) purrMixer.render(buf.data(), 480);
-    CHECK(!purrMixer.idle(), "purr must be active before muting volume");
-    purrMixer.setPurr(1.0f, volumeGain(0));
-    for (int i = 0; i < 100 && !purrMixer.idle(); ++i) purrMixer.render(buf.data(), 480);
-    CHECK(purrMixer.idle(), "zero purr volume must drain back to idle instead of holding device open");
-
     // Optional listening samples: "hello world" typed at ~9 keys/s, release 70 ms after press.
     if (argc > 1) {
         const char* names[] = {"", "linear", "tactile", "clicky", "mahjong"};
@@ -192,18 +121,6 @@ int main(int argc, char** argv) {
             }
             writeWav(std::string(argv[1]) + "/keysound-" + names[p] + ".wav", pcm);
         }
-        {
-            KeySoundMixer m;
-            m.setPurr(1.0f, volumeGain(70), true);
-            std::vector<int16_t> pcm;
-            const int chunk = 480, total = kSampleRate * 5;
-            for (int pos = 0; pos < total; pos += chunk) {
-                std::vector<int16_t> part(chunk);
-                m.renderS16(part.data(), chunk);
-                pcm.insert(pcm.end(), part.begin(), part.end());
-            }
-            writeWav(std::string(argv[1]) + "/lulu-voice.wav", pcm);
-        }
     }
 
     // Variants must not repeat for any press/release and key-width bank.
@@ -217,34 +134,10 @@ int main(int argc, char** argv) {
             previous = clip;
         }
     }
-    // Chunking must preserve exact oscillator/filter/PCM continuity.
-    {
-        KeySoundMixer whole, chunks;
-        whole.setPurr(0.58f, volumeGain(55));
-        chunks.setPurr(0.58f, volumeGain(55));
-        std::vector<int16_t> a(48000), b(48000);
-        whole.renderS16(a.data(), 48000);
-        for (int i = 0; i < 48000; i += 480) chunks.renderS16(b.data() + i, 480);
-        CHECK(a == b, "purr changes at chunk boundaries");
-        int peak = 0, jump = 0;
-        for (int i = 1; i < 48000; ++i) {
-            peak = std::max(peak, std::abs((int)a[i]));
-            jump = std::max(jump, std::abs((int)a[i] - a[i - 1]));
-        }
-        CHECK(peak > 10 && peak < 12000 && jump < 1000, "purr level or continuity invalid");
-        CHECK(purrTargetLevel(PurrMode::Ambient, 0, 0, 0, 0, 0, 0) > 0, "ambient baseline");
-        chunks.setPurr(0, volumeGain(55)); // Explicit suppression bypasses Ambient mood policy.
-        std::vector<int16_t> tail(48000);
-        chunks.renderS16(tail.data(), 48000);
-        CHECK(chunks.idle(), "suppressed ambient purr did not drain");
-        chunks.renderS16(tail.data(), 48000);
-        CHECK(std::all_of(tail.begin(), tail.end(), [](int16_t v) { return v == 0; }), "hidden purr still audible");
-    }
-
     if (failures) {
         std::printf("FAIL: %d key sound check(s) failed\n", failures);
         return 1;
     }
-    std::printf("PASS: key sounds — 4 switch types (incl. mahjong) x press/release x normal/wide render, deterministic, bounded; mixer & Lulu voice drain cleanly\n");
+    std::printf("PASS: key sounds — 4 switch types (incl. mahjong) x press/release x normal/wide render, deterministic, bounded; keyboard mixer drains cleanly\n");
     return 0;
 }

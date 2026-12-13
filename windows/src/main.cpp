@@ -93,7 +93,7 @@ __CRT_UUID_DECL(IAudioMeterInformation, 0xc02216f6, 0x8c67, 0x4b5b,
 
 namespace {
 
-constexpr const wchar_t* APP_VERSION = L"1.7.4";
+constexpr const wchar_t* APP_VERSION = L"1.7.5";
 constexpr const wchar_t* VERSION_PROP = L"KuroCatVersion"; // set on the tray owner window so newer builds can take over older ones
 constexpr const wchar_t* TRAY_OWNER_CLASS = L"LuluTrayOwnerClass";
 constexpr const wchar_t* OVERLAY_CLASS = L"LuluOverlayWindowClass";
@@ -1350,7 +1350,6 @@ void assertTopmost(AppState& app) {
 
 void setPetVisible(AppState& app, bool visible, bool showHintBalloon = false) {
     app.isVisible = visible;
-    if (!visible) app.keySound.silencePurr();
     app.hiddenByFullscreen = false;
     if (app.hwnd && IsWindow(app.hwnd)) {
         ShowWindow(app.hwnd, visible ? SW_SHOWNOACTIVATE : SW_HIDE);
@@ -1592,7 +1591,6 @@ void housekeeping(AppState& app) {
         if (fullscreenFg) {
             if (!app.hiddenByFullscreen) {
                 app.hiddenByFullscreen = true;
-                app.keySound.silencePurr();
                 ShowWindow(app.hwnd, SW_HIDE);
             }
         } else if (app.hiddenByFullscreen) {
@@ -3766,8 +3764,6 @@ enum CtrlId : int {
     ID_TABLET_COMBO,
     ID_KEY_SOUND_COMBO,
     ID_KEY_SOUND_VOLUME_COMBO,
-    ID_PURR_MODE_COMBO,
-    ID_PURR_VOLUME_COMBO,
     ID_CHK_TOPMOST,
     ID_CHK_AUTOHIDE_FS,
     ID_CHK_AUTO_HEADPHONES,
@@ -3973,10 +3969,6 @@ void rebuildCombosAndSync(AppState& app) {
     SendMessageW(GetDlgItem(hwnd, ID_KEY_SOUND_VOLUME_COMBO), CB_SETCURSEL,
                  (WPARAM)keySoundVolumeIndex(app.settings.keySoundVolume), 0);
     EnableWindow(GetDlgItem(hwnd, ID_KEY_SOUND_VOLUME_COMBO), app.settings.keySoundProfile != 0);
-    SendMessageW(GetDlgItem(hwnd, ID_PURR_MODE_COMBO), CB_SETCURSEL, (WPARAM)app.settings.purrMode, 0);
-    SendMessageW(GetDlgItem(hwnd, ID_PURR_VOLUME_COMBO), CB_SETCURSEL,
-                 (WPARAM)keySoundVolumeIndex(app.settings.purrVolume), 0);
-    EnableWindow(GetDlgItem(hwnd, ID_PURR_VOLUME_COMBO), app.settings.purrMode != 0);
     SendMessageW(GetDlgItem(hwnd, ID_OBS_COMBO), CB_SETCURSEL, (WPARAM)app.settings.obsCaptureMode, 0);
     SendMessageW(GetDlgItem(hwnd, ID_LANG_COMBO), CB_SETCURSEL, (WPARAM)std::clamp(app.settings.language, 0, 2), 0);
 
@@ -4513,17 +4505,6 @@ LRESULT CALLBACK settingsWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPar
                     app->settings.saveToRegistry();
                     app->keySound.configure(app->settings.keySoundProfile, app->settings.keySoundVolume);
                     app->keySound.preview();
-                } else if (id == ID_PURR_MODE_COMBO && sel >= 0 && sel <= 2) {
-                    app->settings.purrMode = sel;
-                    app->settings.saveToRegistry();
-                    app->keySound.configurePurr(app->settings.purrMode, app->settings.purrVolume);
-                    app->keySound.previewPurr();
-                    EnableWindow(GetDlgItem(hwnd, ID_PURR_VOLUME_COMBO), sel != 0);
-                } else if (id == ID_PURR_VOLUME_COMBO && sel >= 0 && sel < kKeySoundVolumeSteps) {
-                    app->settings.purrVolume = kKeySoundVolumeLevels[sel];
-                    app->settings.saveToRegistry();
-                    app->keySound.configurePurr(app->settings.purrMode, app->settings.purrVolume);
-                    app->keySound.previewPurr();
                 } else if (id == ID_OBS_COMBO && sel <= 2) {
                     app->settings.obsCaptureMode = sel;
                     if (sel != 1) app->settings.obsHideDesktop = false;
@@ -4936,21 +4917,6 @@ void showSettingsWindow(AppState& app) {
             const std::wstring item = std::wstring(tr(L"音量 ", L"Volume ", L"Громкость ")) +
                                       std::to_wstring(kKeySoundVolumeLevels[i]) + L"%";
             SendMessageW(volCb, CB_ADDSTRING, 0, (LPARAM)item.c_str());
-        }
-        y += dy;
-
-        // Lulu greeting and soft breathing, independent of keyboard sounds.
-        addTabCtrl(1, L"STATIC", tr(L"噜噜的声音", L"Lulu’s voice", L"Голос Лулу"), SS_LEFT, xL, mid(20), 96, 20, 0);
-        HWND purrCb = addTabCtrl(1, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 156, y, 204, 140, ID_PURR_MODE_COMBO);
-        SendMessageW(purrCb, CB_SETDROPPEDWIDTH, 256, 0);
-        SendMessageW(purrCb, CB_ADDSTRING, 0, (LPARAM)tr(L"关闭", L"Off", L"Выкл."));
-        SendMessageW(purrCb, CB_ADDSTRING, 0, (LPARAM)tr(L"摸头与睡觉（默认）", L"Pet & Sleep (Default)", L"Поглаживание и сон"));
-        SendMessageW(purrCb, CB_ADDSTRING, 0, (LPARAM)tr(L"常驻轻呼吸（摸头时回应）", L"Soft breathing & greetings", L"Дыхание и приветствие"));
-        HWND purrVolCb = addTabCtrl(1, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP, 370, y, 114, 160, ID_PURR_VOLUME_COMBO);
-        for (int i = 0; i < kKeySoundVolumeSteps; ++i) {
-            const std::wstring item = std::wstring(tr(L"音量 ", L"Volume ", L"Громкость ")) +
-                                      std::to_wstring(kKeySoundVolumeLevels[i]) + L"%";
-            SendMessageW(purrVolCb, CB_ADDSTRING, 0, (LPARAM)item.c_str());
         }
     }
 
@@ -6012,7 +5978,7 @@ bool physicsLooksSane(const CatPhysics& p) {
 }
 
 void tickAndRender(AppState& app) {
-    if (!app.isVisible || app.hiddenByFullscreen || !app.hwnd || IsIconic(app.hwnd)) { app.keySound.silencePurr(); return; }
+    if (!app.isVisible || app.hiddenByFullscreen || !app.hwnd || IsIconic(app.hwnd)) return;
 
     double now = nowSeconds();
     app.lastRenderTime = now;
@@ -6060,12 +6026,6 @@ void tickAndRender(AppState& app) {
                      curSkin.renderStyle == SkinRenderStyle::Beagle,
                      curSkin.shape.build == SkinBuild::Capybara,
                      !app.demoActive && !app.localTypingFocused() && now-app.lastLocalPress>.35);
-    app.keySound.updatePurrMood(std::max(app.physics.petHeadIntensity, app.physics.petBodyIntensity),
-                                app.physics.sleepiness,
-                                app.physics.lieIntensity.value,
-                                app.physics.angerIntensity.value,
-                                app.physics.dizzyIntensity.value,
-                                app.physics.scruffDizzyIntensity.value);
     if (!physicsLooksSane(app.physics)) {
         // A single non-finite value would otherwise make every later frame draw nothing (the cat
         // "vanishes" until restart). Rebuild the pose but keep the session statistics.
@@ -7089,7 +7049,7 @@ static LONG WINAPI kuroCrashFilter(EXCEPTION_POINTERS* ep) {
             char line[384] = {};
             int len = std::snprintf(
                 line, sizeof(line),
-                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.7.4 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
+                "%04u-%02u-%02u %02u:%02u:%02u.%03u v1.7.5 code=0x%08lX addr=0x%016llX mod=%s rva=0x%llX\r\n",
                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond, st.wMilliseconds,
                 static_cast<unsigned long>(code), static_cast<unsigned long long>(addrVal),
                 modUtf8, static_cast<unsigned long long>(rva));
@@ -7154,7 +7114,6 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int) {
     g_app = &app;
     app.settings.loadFromRegistry();
     app.keySound.configure(app.settings.keySoundProfile, app.settings.keySoundVolume);
-    app.keySound.configurePurr(app.settings.purrMode, app.settings.purrVolume);
     SkinLibrary::customDir() = utf8ToWide(app.settings.customSkinsDir);
     KeyboardLayout::levelKeyboard() = app.settings.levelKeyboard;
     CatSettings::loadStatsFromRegistry(app.statsDay, app.input.totalKeystrokesToday, app.physics.totalPetSessions);
