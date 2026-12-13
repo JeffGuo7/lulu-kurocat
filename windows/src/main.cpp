@@ -5512,61 +5512,17 @@ void showContextMenu(AppState& app, POINT screenPt) {
             + L"  \u00B7  Погладили " + std::to_wstring(app.physics.totalPetSessions))
         : (L"\u4ECA\u65E5\u51FB\u952E " + std::to_wstring(app.input.totalKeystrokesToday)
             + L"  \u00B7  KPM " + std::to_wstring(app.input.currentKPM())
-            + L"  \u00B7  \u6478\u732B " + std::to_wstring(app.physics.totalPetSessions) + L" \u6B21");
+            + L"  \u00B7  抚摸噜噜 " + std::to_wstring(app.physics.totalPetSessions) + L" \u6B21");
     AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, stats.c_str());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
 
     // Essential quick actions
     AppendMenuW(menu, MF_STRING, CMD_TOGGLE_VISIBLE,
-        app.isVisible ? tr(L"\u9690\u85CF\u684C\u5BA0", L"Hide Pet", L"Скрыть питомца")
-                      : tr(L"\U0001F431 \u663E\u793A\u684C\u5BA0", L"\U0001F431 Show Pet", L"\U0001F431 Показать питомца"));
+        app.isVisible ? tr(L"隐藏噜噜", L"Hide Pet", L"Скрыть питомца")
+                      : tr(L"显示噜噜", L"Show Pet", L"Показать питомца"));
     if (!app.isVisible) {
         SetMenuDefaultItem(menu, CMD_TOGGLE_VISIBLE, FALSE);
     }
-
-    // Quick Cat Skin switcher
-    HMENU coatMenu = CreatePopupMenu();
-    bool customActive = app.skins.find(app.settings.customSkin) != nullptr;
-    auto coatCheck = [&](CatCoatTheme c) -> UINT { return !customActive && app.settings.coatTheme == c ? MF_CHECKED : 0; };
-    AppendMenuW(coatMenu, MF_STRING | coatCheck(CatCoatTheme::ClassicBlack), CMD_COAT_BLACK, tr(L"\u7ECF\u5178\u5C0F\u9ED1\u732B (\u539F\u7248)", L"Classic Black Cat", L"Классический чёрный кот"));
-    AppendMenuW(coatMenu, MF_STRING | coatCheck(CatCoatTheme::Siamese), CMD_COAT_SIAMESE, tr(L"\u6316\u7164\u66B9\u7F57\u732B", L"Siamese Cat", L"Сиамский кот"));
-    AppendMenuW(coatMenu, MF_STRING | coatCheck(CatCoatTheme::Shorthair), CMD_COAT_SHORTHAIR, tr(L"\u7F8E\u77ED\uFF08\u94F6\u864E\u6591\u52A0\u767D\uFF09", L"Silver Tabby Shorthair", L"Серебристый табби с белым"));
-    AppendMenuW(coatMenu, MF_STRING | coatCheck(CatCoatTheme::OrangeWhite), CMD_COAT_ORANGE_WHITE, tr(L"\u6A58\u767D\u732B", L"Orange & White Cat", L"Рыже-белый кот"));
-    AppendMenuW(coatMenu, MF_STRING | coatCheck(CatCoatTheme::Dazed), CMD_COAT_DAZED, tr(L"\u5446\u732B", L"Dazed Cat", L"Растерянный кот"));
-    AppendMenuW(coatMenu, MF_STRING | coatCheck(CatCoatTheme::Tabby), CMD_COAT_TABBY, tr(L"\u72F8\u82B1\u732B", L"Tabby Cat", L"Полосатый кот"));
-    size_t listed = std::min<size_t>(app.skins.skins.size(), CMD_SKIN_RANGE);
-    if (listed) AppendMenuW(coatMenu, MF_SEPARATOR, 0, nullptr);
-    for (size_t i = 0; i < listed; ++i) {
-        const SkinSpec& s = app.skins.skins[i];
-        AppendMenuW(coatMenu, MF_STRING | (app.settings.customSkin == s.id ? MF_CHECKED : 0),
-                    CMD_SKIN_SELECT_BASE + (UINT)i, utf8ToWide(app.skins.displayName(s)).c_str());
-    }
-    if (listed) {
-        AppendMenuW(coatMenu, MF_SEPARATOR, 0, nullptr);
-        HMENU renameMenu = CreatePopupMenu();
-        HMENU deleteMenu = CreatePopupMenu();
-        for (size_t i = 0; i < listed; ++i) {
-            std::wstring label = utf8ToWide(app.skins.displayName(app.skins.skins[i]));
-            AppendMenuW(renameMenu, MF_STRING, CMD_SKIN_RENAME_BASE + (UINT)i, (L"\u270F " + label).c_str());
-            AppendMenuW(deleteMenu, MF_STRING, CMD_SKIN_DELETE_BASE + (UINT)i, (L"\U0001F5D1 " + label).c_str());
-        }
-        AppendMenuW(coatMenu, MF_POPUP, (UINT_PTR)renameMenu, tr(L"\u270F \u91CD\u547D\u540D\u76AE\u80A4\u2026", L"\u270F Rename Skin...", L"\u270F Переименовать скин..."));
-        AppendMenuW(coatMenu, MF_POPUP, (UINT_PTR)deleteMenu, tr(L"\U0001F5D1 \u5220\u9664\u5DF2\u5BFC\u5165\u76AE\u80A4\u2026", L"\U0001F5D1 Delete Imported Skin...", L"\U0001F5D1 Удалить импортированный скин..."));
-        AppendMenuW(coatMenu, MF_STRING, CMD_BATCH_DELETE_SKINS, tr(L"\U0001F4E6 \u6279\u91CF\u5220\u9664\u76AE\u80A4\u2026", L"\U0001F4E6 Batch Delete Skins...", L"\U0001F4E6 Удалить несколько скинов..."));
-    }
-    AppendMenuW(coatMenu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(coatMenu, MF_STRING, CMD_IMPORT_SKIN, tr(L"\u5BFC\u5165\u76AE\u80A4 / \u6362\u88C5\u95F4\u2026", L"Import Skin / Wardrobe...", L"Импорт скина / гардероб..."));
-    AppendMenuW(coatMenu, MF_STRING, CMD_OPEN_WORKSHOP, tr(L"\u6253\u5F00\u76AE\u80A4\u5DE5\u574A\u2026", L"Open Skin Workshop...", L"Открыть мастерскую скинов..."));
-    AppendMenuW(menu, MF_POPUP, (UINT_PTR)coatMenu, tr(L"\u732B\u54AA\u76AE\u80A4 \U0001F431", L"Cat Skin \U0001F431", L"Скин кота \U0001F431"));
-
-    // Skin Workshop (Create custom skins) right on the top-level menu
-    AppendMenuW(menu, MF_STRING, CMD_OPEN_WORKSHOP,
-        tr(L"\U0001F3A8 \u76AE\u80A4\u5DE5\u574A\uFF08\u5236\u4F5C\u76AE\u80A4\uFF09\u2026",
-           L"\U0001F3A8 Skin Workshop (Create Skins)...", L"\U0001F3A8 Мастерская скинов (создать свой)..."));
-
-    AppendMenuW(menu, MF_STRING, CMD_OPEN_WEBSITE,
-        tr(L"\U0001F310 \u8F6F\u4EF6\u5B98\u7F51 (kurocat.cc)",
-           L"\U0001F310 Website (kurocat.cc)", L"\U0001F310 Сайт (kurocat.cc)"));
 
     AppendMenuW(menu, MF_STRING | (app.settings.levelKeyboard ? MF_CHECKED : 0), CMD_TOGGLE_LEVEL_KEYBOARD,
         tr(L"\u952E\u76D8\u6C34\u5E73\u6446\u653E", L"Level Keyboard", L"Ровная клавиатура"));
@@ -5598,6 +5554,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
     AppendMenuW(menu, MF_STRING, CMD_OPEN_SETTINGS, tr(L"\u2699\uFE0F \u8BBE\u7F6E\u2026", L"\u2699\uFE0F Settings...", L"\u2699\uFE0F Настройки..."));
 
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, CMD_OPEN_WEBSITE, tr(L"噜噜开源项目", L"Lulu on GitHub", L"Lulu на GitHub"));
     AppendMenuW(menu, MF_STRING, CMD_OPEN_CHANGELOG, tr(L"关于水豚噜噜", L"About Lulu", L"О Lulu"));
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, CMD_QUIT, tr(L"退出噜噜", L"Quit Lulu", L"Выйти из Lulu"));
@@ -5744,7 +5701,7 @@ void showContextMenu(AppState& app, POINT screenPt) {
             ShellExecuteW(nullptr, L"open", L"https://chanke17.github.io/KuroCat-Workshop/", nullptr, nullptr, SW_SHOWNORMAL);
             break;
         case CMD_OPEN_WEBSITE:
-            ShellExecuteW(nullptr, L"open", L"https://kurocat.cc", nullptr, nullptr, SW_SHOWNORMAL);
+            ShellExecuteW(nullptr, L"open", L"https://github.com/JeffGuo7/lulu-kurocat", nullptr, nullptr, SW_SHOWNORMAL);
             break;
         case CMD_OPEN_SKINS_DIR:
             SkinLibrary::ensureDir();

@@ -108,12 +108,12 @@ static void luluArm(Gdiplus::Graphics& g, Pt root, Pt hand, float side, float pr
     // a rounded elbow, folding further inward over the centre keys.
     const float outward = side*dx;
     const float fold = std::clamp((65.f-len)/35.f,0.f,1.f);
-    const float elbowX = root.x + side*(4.f + fold + .48f*std::max(0.f,outward)
+    const float elbowX = root.x + side*(5.f + fold + .26f*std::max(0.f,outward)
                                        + .22f*std::min(0.f,outward));
-    const float elbowY = root.y + .50f*dy + std::clamp(1.f-outward*.20f,-5.f,8.f);
+    const float elbowY = root.y + .53f*dy + std::clamp(2.f-outward*.03f,0.f,6.f);
     const float turn = -std::atan2(hand.x-elbowX,std::max(10.f,hand.y-elbowY))*57.29578f;
     auto stroke = [&](float x, float y, float radius, Color c) {
-        Pen upper(c,2*radius+1.6f), lower(c,2*radius);
+        Pen upper(c,2*radius+3.4f), lower(c,2*radius);
         upper.SetStartCap(LineCapRound);
         upper.SetEndCap(LineCapRound);
         lower.SetStartCap(LineCapRound);
@@ -124,11 +124,11 @@ static void luluArm(Gdiplus::Graphics& g, Pt root, Pt hand, float side, float pr
         g.DrawBezier(&lower,ex,ey,ex+dx*.16f,ey+dy*.19f,
                      hand.x+x+(elbowX-hand.x)*.20f,hand.y+y-6.f,hand.x+x,hand.y+y);
     };
-    stroke(-side*1.2f,1.7f,10.f,Color(36,110,51,10));
-    stroke(0,0,9.7f,Color(255,233,157,49));
+    stroke(-side*1.2f,1.7f,10.5f,Color(36,110,51,10));
+    stroke(0,0,10.1f,Color(255,233,157,49));
     for (int j=0;j<14;++j) {
         float u = j/13.f, t = std::sqrt(u);
-        stroke(-u*1.5f, -u*1.6f, 9.6f-7.4f*u,
+        stroke(-u*1.5f, -u*1.6f, 10.f-7.6f*u,
                Color(255,(BYTE)(242+13*t),(BYTE)(169+56*t),(BYTE)(55+58*t)));
     }
     g.TranslateTransform(hand.x,hand.y);
@@ -240,7 +240,6 @@ static void drawLulu(Gdiplus::Graphics& g, const CatPhysics& p, const SkinSpec& 
         const bool mouse=left&&p.leftPawOnMouse;
         const auto& spring=left?p.leftPaw:p.rightPaw;
         const float speed=std::hypot(spring.x.velocity,spring.y.velocity);
-        const float reach=std::clamp(std::abs(wrist.x-184.f)/100.f,0.f,1.f);
         float press=mouse?std::max(p.mousePressLeft.value,p.mousePressRight.value):std::clamp((wrist.y-235.f)/16.f,0.f,1.f);
         // Lift during the flight between keys, settle onto the keycap on contact.
         if (pad) {
@@ -256,18 +255,13 @@ static void drawLulu(Gdiplus::Graphics& g, const CatPhysics& p, const SkinSpec& 
             wrist.y+=(236.f-wrist.y)*a.lift+travel;
         }
         // Anchor at the side of the ribcage, below the chin even while nodding.
-        const float stretch = std::clamp((wrist.y-226.f)/36.f,0.f,1.f);
-        // Follow the wrist instead of toggling the shoulder when the mouse
-        // becomes active. The outside reach starts low on the rounded flank.
-        float across = left ? std::clamp((a.shoulderX-59.f-wrist.x)/31.f,0.f,1.f) : 0.f;
-        across = across*across*(3.f-2.f*across)*(1.f-a.lift);
-        Pt root{a.shoulderX+side*(48.f+reach*3.f+across*4.f),
-                a.shoulderY+18.f+stretch*6.f+across*6.f-a.doze*6.f};
+        // Shoulders belong to the torso even at maximum mouse reach.
+        Pt root{a.shoulderX+side*54.f,a.shoulderY+10.f-a.doze*4.f};
         g.FillEllipse(cachedBrush(Color(48,74,33,3)),wrist.x-13.f,wrist.y+5.f,27.f,10.f);
         luluArm(g,root,wrist,side,press,mouse);
         // Blend the upper arm into the flank instead of outlining a detached ball joint.
         GraphicsPath joint;
-        joint.AddEllipse(root.x-side*6.f-17.f,root.y-20.f,34.f,33.f);
+        joint.AddEllipse(root.x-side*6.f-14.f,root.y-15.f,28.f,28.f);
         PathGradientBrush fur(&joint);
         fur.SetCenterPoint(PointF(root.x-side*5.f,root.y-5.f));
         fur.SetCenterColor(Color(255,255,217,100));
